@@ -2,129 +2,101 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import {
-  applyOverrides,
-  slotKey,
-  totalSlots,
-  type Mug,
-  type MugSize,
-  type SizeOverrides
-} from './data/mugs'
+  COLLECTIONS,
+  LOCATIONS,
+  PIECES,
+  PIECES_BY_LOCATION,
+  type Location,
+  type Piece
+} from './data/catalog'
 import Login from './components/Login'
 import Header from './components/Header'
 import MapView from './components/MapView'
 import ListView from './components/ListView'
-import MugSheet from './components/MugSheet'
+import LocationSheet from './components/LocationSheet'
 
 export type Tab = 'map' | 'list'
+/** id de colección activa, o 'all' */
+export type Filter = string
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [booting, setBooting] = useState(true)
   const [tab, setTab] = useState<Tab>('map')
-  // claves "mugId:size" de los coleccionables que el usuario tiene
+  const [filter, setFilter] = useState<Filter>('all')
   const [owned, setOwned] = useState<Set<string>>(new Set())
-  // correcciones de catálogo: qué tamaños existen realmente de cada taza
-  const [overrides, setOverrides] = useState<SizeOverrides>({})
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-
-  const mugs = useMemo(() => applyOverrides(overrides), [overrides])
-  const selected = useMemo(
-    () => mugs.find((m) => m.id === selectedId) ?? null,
-    [mugs, selectedId]
-  )
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session)
       setBooting(false)
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s)
-    })
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => sub.subscription.unsubscribe()
   }, [])
 
   useEffect(() => {
     if (!session) {
       setOwned(new Set())
-      setOverrides({})
       return
     }
     supabase
-      .from('user_mugs')
-      .select('mug_id, size')
+      .from('user_pieces')
+      .select('piece_id')
       .eq('owned', true)
       .then(({ data, error }) => {
-        if (!error && data) {
-          setOwned(new Set(data.map((r) => slotKey(r.mug_id as string, r.size as MugSize))))
-        }
-      })
-    supabase
-      .from('catalog_overrides')
-      .select('mug_id, sizes')
-      .then(({ data, error }) => {
-        if (!error && data) {
-          const next: SizeOverrides = {}
-          for (const row of data) next[row.mug_id as string] = row.sizes as MugSize[]
-          setOverrides(next)
-        }
+        if (!error && data) setOwned(new Set(data.map((r) => r.piece_id as string)))
       })
   }, [session?.user.id])
 
-  const toggleOwned = useCallback(
-    async (mug: Mug, size: MugSize) => {
+  const togglePiece = useCallback(
+    async (piece: Piece) => {
       if (!session) return
-      const key = slotKey(mug.id, size)
-      const has = owned.has(key)
+      const has = owned.has(piece.id)
       const next = new Set(owned)
-      if (has) next.delete(key)
-      else next.add(key)
+      if (has) next.delete(piece.id)
+      else next.add(piece.id)
       setOwned(next)
-      const { error } = await supabase.from('user_mugs').upsert(
+      const { error } = await supabase.from('user_pieces').upsert(
         {
           user_id: session.user.id,
-          mug_id: mug.id,
-          size,
+          piece_id: piece.id,
           owned: !has,
-          obtained_at: !has ? new Date().toISOString() : null
+          obtained_at: !has ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString()
         },
-        { onConflict: 'user_id,mug_id,size' }
+        { onConflict: 'user_id,piece_id' }
       )
-      if (error) {
-        // revertir si falló la escritura
-        setOwned(owned)
-      }
+      if (error) setOwned(owned)
     },
     [session, owned]
   )
 
-  const setMugSizes = useCallback(
-    async (mug: Mug, sizes: MugSize[]) => {
-      if (!session || sizes.length === 0) return
-      const prev = overrides
-      setOverrides({ ...overrides, [mug.id]: sizes })
-      const { error } = await supabase.from('catalog_overrides').upsert(
-        {
-          mug_id: mug.id,
-          sizes,
-          updated_by: session.user.id,
-          updated_at: new Date().toISOString()
-        },
-        { onConflict: 'mug_id' }
-      )
-      if (error) setOverrides(prev)
+  /** piezas visibles de una ubicación según el filtro de colección */
+  const piecesOf = useCallback(
+    (loc: Location): Piece[] => {
+      const all = PIECES_BY_LOCATION.get(loc.k) ?? []
+      return filter === 'all' ? all : all.filter((p) => p.c === filter)
     },
-    [session, overrides]
+    [filter]
   )
 
-  // solo cuenta casilleros que existen en el catálogo actual
-  const ownedCount = useMemo(
-    () =>
-      mugs.reduce(
-        (acc, mug) => acc + mug.sizes.filter((s) => owned.has(slotKey(mug.id, s))).length,
-        0
-      ),
-    [mugs, owned]
+  const visibleLocations = useMemo(
+    () => LOCATIONS.filter((l) => piecesOf(l).length > 0),
+    [piecesOf]
+  )
+
+  const { ownedCount, total } = useMemo(() => {
+    const list = filter === 'all' ? PIECES : PIECES.filter((p) => p.c === filter)
+    let got = 0
+    for (const p of list) if (owned.has(p.id)) got++
+    return { ownedCount: got, total: list.length }
+  }, [filter, owned])
+
+  const selected = useMemo(
+    () => (selectedKey ? LOCATIONS.find((l) => l.k === selectedKey) ?? null : null),
+    [selectedKey]
   )
 
   const displayName = useMemo(() => {
@@ -140,7 +112,6 @@ export default function App() {
       </div>
     )
   }
-
   if (!session) return <Login />
 
   return (
@@ -148,30 +119,40 @@ export default function App() {
       <Header
         name={displayName}
         ownedCount={ownedCount}
-        total={totalSlots(mugs)}
+        total={total}
         tab={tab}
         onTab={setTab}
+        filter={filter}
+        onFilter={setFilter}
+        collections={COLLECTIONS}
         onLogout={() => supabase.auth.signOut()}
       />
       <main className="content">
         {tab === 'map' ? (
-          <MapView mugs={mugs} owned={owned} onSelect={(m) => setSelectedId(m.id)} />
+          <MapView
+            locations={visibleLocations}
+            piecesOf={piecesOf}
+            owned={owned}
+            onSelect={(l) => setSelectedKey(l.k)}
+          />
         ) : (
           <ListView
-            mugs={mugs}
+            locations={visibleLocations}
+            piecesOf={piecesOf}
             owned={owned}
-            onToggle={toggleOwned}
-            onSelect={(m) => setSelectedId(m.id)}
+            onToggle={togglePiece}
+            onSelect={(l) => setSelectedKey(l.k)}
           />
         )}
       </main>
       {selected && (
-        <MugSheet
-          mug={selected}
+        <LocationSheet
+          location={selected}
+          pieces={piecesOf(selected)}
+          allPieces={PIECES_BY_LOCATION.get(selected.k) ?? []}
           owned={owned}
-          onToggle={(size) => toggleOwned(selected, size)}
-          onSetSizes={(sizes) => setMugSizes(selected, sizes)}
-          onClose={() => setSelectedId(null)}
+          onToggle={togglePiece}
+          onClose={() => setSelectedKey(null)}
         />
       )}
     </div>

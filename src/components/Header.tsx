@@ -1,4 +1,5 @@
-import type { Tab } from '../App'
+import type { Tab, Filter } from '../App'
+import { sizeLabel, type Collection } from '../data/catalog'
 
 interface Props {
   name: string
@@ -6,10 +7,15 @@ interface Props {
   total: number
   tab: Tab
   onTab: (t: Tab) => void
+  filter: Filter
+  onFilter: (f: Filter) => void
+  collections: Collection[]
   onLogout: () => void
 }
 
-export default function Header({ name, ownedCount, total, tab, onTab, onLogout }: Props) {
+export default function Header({
+  name, ownedCount, total, tab, onTab, filter, onFilter, collections, onLogout
+}: Props) {
   const pct = total === 0 ? 0 : Math.round((ownedCount / total) * 100)
   const r = 17
   const circ = 2 * Math.PI * r
@@ -25,7 +31,7 @@ export default function Header({ name, ownedCount, total, tab, onTab, onLogout }
           </div>
         </div>
         <div className="header-right">
-          <div className="progress-ring" title={`${ownedCount} de ${total} tazas`}>
+          <div className="progress-ring" title={`${ownedCount} de ${total}`}>
             <svg viewBox="0 0 44 44">
               <circle className="ring-bg" cx="22" cy="22" r={r} />
               <circle
@@ -48,6 +54,7 @@ export default function Header({ name, ownedCount, total, tab, onTab, onLogout }
           </button>
         </div>
       </div>
+
       <div className="header-stats">
         <span className="stat-count">
           <strong>{ownedCount}</strong> / {total} tazas
@@ -60,6 +67,25 @@ export default function Header({ name, ownedCount, total, tab, onTab, onLogout }
             📖 Álbum
           </button>
         </nav>
+      </div>
+
+      <div className="filters" role="tablist" aria-label="Colecciones">
+        <button
+          className={filter === 'all' ? 'filter active' : 'filter'}
+          onClick={() => onFilter('all')}
+        >
+          Todas <span className="filter-n">{collections.reduce((a, c) => a + c.count, 0)}</span>
+        </button>
+        {collections.map((c) => (
+          <button
+            key={c.id}
+            className={filter === c.id ? 'filter active' : 'filter'}
+            onClick={() => onFilter(c.id)}
+            title={`${c.name} · ${sizeLabel(c.oz)} · ${c.era}`}
+          >
+            {c.name} <span className="filter-n">{c.count}</span>
+          </button>
+        ))}
       </div>
     </header>
   )

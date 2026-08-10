@@ -291,6 +291,43 @@ button {
   font-weight: 600;
 }
 
+/* ─── Filtro de colecciones ────────────────────────────── */
+.filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 0 0 12px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.filters::-webkit-scrollbar {
+  display: none;
+}
+.filter {
+  flex: 0 0 auto;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--cream-dim);
+  background: rgba(247, 243, 232, 0.06);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.filter.active {
+  background: rgba(227, 180, 88, 0.22);
+  border-color: var(--gold);
+  color: var(--gold);
+  font-weight: 600;
+}
+.filter-n {
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+  margin-left: 3px;
+  font-size: 0.72rem;
+}
+
 /* ─── Mapa ─────────────────────────────────────────────── */
 .map-wrap {
   position: relative;
@@ -304,9 +341,15 @@ button {
 }
 .map {
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 960 / 500;
+  max-height: 100%;
   touch-action: none;
   cursor: grab;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: rgba(8, 36, 24, 0.35);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
 }
 .map:active {
   cursor: grabbing;
@@ -456,42 +499,127 @@ button {
   color: var(--cream-faint);
   font-size: 0.8rem;
 }
-.mug-rows {
+/* ─── Ubicaciones y piezas ─────────────────────────────── */
+.loc-rows {
   list-style: none;
   border-top: 1px solid var(--line);
-  padding: 6px 8px 8px;
+  padding: 4px 6px 6px;
 }
-.mug-row {
+.loc {
+  border-radius: 12px;
+}
+.loc-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  border-radius: 12px;
-  padding: 4px 8px;
-  transition: background 0.15s;
+  gap: 2px;
 }
-.mug-row:hover {
-  background: rgba(247, 243, 232, 0.04);
-}
-.mug-info {
+.loc-toggle {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 4px;
+  gap: 9px;
+  padding: 9px 6px;
   text-align: left;
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   color: var(--cream-dim);
+  border-radius: 10px;
+  transition: background 0.15s;
 }
-.mug-row.owned .mug-info {
+.loc-toggle:hover {
+  background: rgba(247, 243, 232, 0.04);
+}
+.loc.owned .loc-toggle {
   color: var(--cream);
 }
-.mug-icon {
-  width: 22px;
+.loc-icon {
+  width: 20px;
   text-align: center;
   color: var(--cream-faint);
 }
-.mug-row.owned .mug-icon {
+.loc.owned .loc-icon {
   filter: drop-shadow(0 0 6px rgba(227, 180, 88, 0.6));
+}
+.loc-name {
+  flex: 1;
+}
+.loc-tag {
+  margin-left: 6px;
+  font-size: 0.66rem;
+  font-style: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--cream-faint);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 2px 7px;
+}
+.loc-count {
+  font-size: 0.8rem;
+  color: var(--cream-faint);
+  font-variant-numeric: tabular-nums;
+}
+.loc-map {
+  padding: 8px;
+  color: var(--cream-faint);
+  font-size: 0.95rem;
+  border-radius: 8px;
+}
+.loc-map:hover {
+  color: var(--gold);
+}
+.piece-rows {
+  list-style: none;
+  padding: 2px 0 8px 26px;
+  display: grid;
+  gap: 3px;
+}
+.piece-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 0.86rem;
+  color: var(--cream-dim);
+  background: rgba(247, 243, 232, 0.03);
+  border: 1px solid transparent;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.piece-row:hover {
+  background: rgba(247, 243, 232, 0.07);
+}
+.piece-row.on {
+  background: rgba(227, 180, 88, 0.15);
+  border-color: rgba(227, 180, 88, 0.45);
+  color: var(--cream);
+}
+.piece-check {
+  width: 16px;
+  text-align: center;
+  color: var(--cream-faint);
+}
+.piece-row.on .piece-check {
+  color: var(--gold);
+}
+.piece-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.piece-col {
+  font-size: 0.72rem;
+  color: var(--cream-faint);
+  white-space: nowrap;
+}
+.piece-oz {
+  font-size: 0.72rem;
+  color: var(--cream-faint);
+  font-variant-numeric: tabular-nums;
+  min-width: 32px;
+  text-align: right;
 }
 
 /* chips de tamaño (grande / mini) */
@@ -586,6 +714,46 @@ button {
 .sheet-country {
   color: var(--cream-dim);
   margin-top: 2px;
+}
+.sheet-tall {
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+.sheet-head {
+  text-align: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.sheet-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 0 4px;
+  display: grid;
+  gap: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+.sheet-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.sheet-group-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--gold);
+}
+.sheet-group-meta {
+  font-size: 0.72rem;
+  color: var(--cream-faint);
+}
+.sheet-group .piece-row {
+  margin-bottom: 3px;
+}
+.sheet-hidden {
+  color: var(--cream-faint);
 }
 .sheet-series {
   margin-top: 6px;
