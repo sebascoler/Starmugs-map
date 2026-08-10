@@ -1,4 +1,4 @@
-import { flagEmoji, seriesOf, sizeLabel, slotKey, SIZES, type Mug, type MugSize } from '../data/mugs'
+import { flagEmoji, seriesOf, sizeLabel, slotKey, type Mug, type MugSize } from '../data/mugs'
 
 interface Props {
   mug: Mug
@@ -8,8 +8,8 @@ interface Props {
 }
 
 export default function MugSheet({ mug, owned, onToggle, onClose }: Props) {
-  const gotCount = SIZES.filter((s) => owned.has(slotKey(mug.id, s))).length
-  const complete = gotCount === SIZES.length
+  const gotCount = mug.sizes.filter((s) => owned.has(slotKey(mug.id, s))).length
+  const complete = gotCount === mug.sizes.length
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -37,18 +37,25 @@ export default function MugSheet({ mug, owned, onToggle, onClose }: Props) {
         </div>
         <h3 className="sheet-city">{mug.city}</h3>
         <p className="sheet-country">
-          {flagEmoji(mug.cc)} {mug.country} · {mug.continent}
+          {flagEmoji(mug.cc)}{' '}
+          {mug.isCountry ? `Taza de país · ${mug.continent}` : `${mug.country} · ${mug.continent}`}
         </p>
         <p className="sheet-series">Serie {seriesOf(mug)}</p>
         <p className={complete ? 'sheet-status got' : 'sheet-status'}>
           {complete
-            ? '★ ¡Ciudad completa!'
+            ? mug.sizes.length > 1
+              ? '★ ¡Completa, tenés las dos!'
+              : '★ ¡En tu colección!'
             : gotCount > 0
               ? '◐ Tenés una de las dos'
-              : 'Todavía no tenés tazas de acá'}
+              : mug.sizes.length > 1
+                ? 'Todavía no tenés ninguna de acá'
+                : mug.sizes.length === 1 && mug.sizes[0] === 'grande'
+                  ? 'Esta solo existe en tamaño grande'
+                  : 'Todavía te falta esta taza'}
         </p>
-        <div className="sheet-sizes">
-          {SIZES.map((size) => {
+        <div className={mug.sizes.length > 1 ? 'sheet-sizes' : 'sheet-sizes single'}>
+          {mug.sizes.map((size) => {
             const has = owned.has(slotKey(mug.id, size))
             return (
               <button

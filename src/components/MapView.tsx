@@ -3,7 +3,7 @@ import { geoNaturalEarth1, geoPath } from 'd3-geo'
 import { feature } from 'topojson-client'
 import type { FeatureCollection, Geometry } from 'geojson'
 import worldData from 'world-atlas/countries-110m.json'
-import { SIZES, slotKey, type Mug } from '../data/mugs'
+import { slotKey, type Mug } from '../data/mugs'
 
 const W = 960
 const H = 500
@@ -178,8 +178,8 @@ export default function MapView({ mugs, owned, onSelect }: Props) {
           <path d={graticulePath} fill="none" stroke="#1b4632" strokeWidth={0.5 / t.k} opacity="0.55" />
           <path d={landPath} fill="#1e5138" stroke="#0b2e22" strokeWidth={0.6 / t.k} />
           {projected.map(({ mug, x, y }) => {
-            const got = SIZES.filter((s) => owned.has(slotKey(mug.id, s))).length
-            const complete = got === SIZES.length
+            const got = mug.sizes.filter((s) => owned.has(slotKey(mug.id, s))).length
+            const complete = got === mug.sizes.length
             const partial = got > 0 && !complete
             return (
               <g
@@ -190,6 +190,17 @@ export default function MapView({ mugs, owned, onSelect }: Props) {
                 }}
               >
                 <circle cx={x} cy={y} r={dotR * 2.2} fill="transparent" />
+                {mug.isCountry && (
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={dotR * 1.7}
+                    fill="none"
+                    stroke={got > 0 ? 'rgba(227,180,88,0.6)' : 'rgba(247,243,232,0.35)'}
+                    strokeWidth={strokeW * 0.8}
+                    strokeDasharray={`${2.5 / t.k} ${2 / t.k}`}
+                  />
+                )}
                 {complete ? (
                   <circle
                     cx={x}

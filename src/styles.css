@@ -612,6 +612,9 @@ button {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+.sheet-sizes.single {
+  grid-template-columns: 1fr;
+}
 .btn-size {
   display: flex;
   flex-direction: column;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
-import { MUGS, SIZES, slotKey, type Mug, type MugSize } from './data/mugs'
+import { MUGS, TOTAL_SLOTS, slotKey, type Mug, type MugSize } from './data/mugs'
 import Login from './components/Login'
 import Header from './components/Header'
 import MapView from './components/MapView'
@@ -72,6 +72,16 @@ export default function App() {
     [session, owned]
   )
 
+  // solo cuenta casilleros que existen en el catálogo actual
+  const ownedCount = useMemo(
+    () =>
+      MUGS.reduce(
+        (acc, mug) => acc + mug.sizes.filter((s) => owned.has(slotKey(mug.id, s))).length,
+        0
+      ),
+    [owned]
+  )
+
   const displayName = useMemo(() => {
     const email = session?.user.email ?? ''
     const raw = (session?.user.user_metadata?.name as string) || email.split('@')[0] || ''
@@ -92,8 +102,8 @@ export default function App() {
     <div className="app">
       <Header
         name={displayName}
-        ownedCount={owned.size}
-        total={MUGS.length * SIZES.length}
+        ownedCount={ownedCount}
+        total={TOTAL_SLOTS}
         tab={tab}
         onTab={setTab}
         onLogout={() => supabase.auth.signOut()}

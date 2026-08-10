@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { groupByContinent, flagEmoji, slotKey, SIZES, type Mug, type MugSize } from '../data/mugs'
+import { groupByContinent, flagEmoji, slotKey, type Mug, type MugSize } from '../data/mugs'
 
 interface Props {
   mugs: Mug[]
@@ -25,9 +25,13 @@ export default function ListView({ mugs, owned, onToggle, onSelect }: Props) {
 
   function ownedIn(list: Mug[]): number {
     return list.reduce(
-      (acc, m) => acc + SIZES.filter((s) => owned.has(slotKey(m.id, s))).length,
+      (acc, m) => acc + m.sizes.filter((s) => owned.has(slotKey(m.id, s))).length,
       0
     )
+  }
+
+  function slotsIn(list: Mug[]): number {
+    return list.reduce((acc, m) => acc + m.sizes.length, 0)
   }
 
   return (
@@ -35,7 +39,7 @@ export default function ListView({ mugs, owned, onToggle, onSelect }: Props) {
       {groups.map((g) => {
         const allMugs = g.countries.flatMap((c) => c.mugs)
         const gotten = ownedIn(allMugs)
-        const total = allMugs.length * SIZES.length
+        const total = slotsIn(allMugs)
         const pct = Math.round((gotten / total) * 100)
         return (
           <section key={g.continent} className="continent">
@@ -53,7 +57,7 @@ export default function ListView({ mugs, owned, onToggle, onSelect }: Props) {
                 const key = `${g.continent}·${c.country}`
                 const open = openCountries.has(key)
                 const cGot = ownedIn(c.mugs)
-                const cTotal = c.mugs.length * SIZES.length
+                const cTotal = slotsIn(c.mugs)
                 const complete = cGot === cTotal
                 return (
                   <div key={key} className={open ? 'country open' : 'country'}>
@@ -68,17 +72,21 @@ export default function ListView({ mugs, owned, onToggle, onSelect }: Props) {
                     {open && (
                       <ul className="mug-rows">
                         {c.mugs.map((mug) => {
-                          const gotCount = SIZES.filter((s) => owned.has(slotKey(mug.id, s))).length
+                          const gotCount = mug.sizes.filter((s) =>
+                            owned.has(slotKey(mug.id, s))
+                          ).length
                           return (
                             <li key={mug.id} className={gotCount > 0 ? 'mug-row owned' : 'mug-row'}>
                               <button className="mug-info" onClick={() => onSelect(mug)}>
                                 <span className="mug-icon">
-                                  {gotCount === SIZES.length ? '☕' : gotCount > 0 ? '◐' : '○'}
+                                  {gotCount === mug.sizes.length ? '☕' : gotCount > 0 ? '◐' : '○'}
                                 </span>
-                                <span className="mug-city">{mug.city}</span>
+                                <span className="mug-city">
+                                  {mug.isCountry ? `${mug.city} · país` : mug.city}
+                                </span>
                               </button>
                               <div className="size-chips">
-                                {SIZES.map((size) => {
+                                {mug.sizes.map((size) => {
                                   const has = owned.has(slotKey(mug.id, size))
                                   return (
                                     <button
@@ -104,7 +112,9 @@ export default function ListView({ mugs, owned, onToggle, onSelect }: Props) {
           </section>
         )
       })}
-      <p className="list-foot">✦ {mugs.length} ciudades · {mugs.length * SIZES.length} tazas en el álbum ✦</p>
+      <p className="list-foot">
+        ✦ {mugs.length} tazas · {mugs.reduce((a, m) => a + m.sizes.length, 0)} coleccionables ✦
+      </p>
     </div>
   )
 }
