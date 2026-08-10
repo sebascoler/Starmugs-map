@@ -1,15 +1,34 @@
-import { flagEmoji, seriesOf, sizeLabel, slotKey, type Mug, type MugSize } from '../data/mugs'
+import { useState } from 'react'
+import {
+  flagEmoji,
+  seriesOf,
+  sizeLabel,
+  slotKey,
+  SIZES,
+  type Mug,
+  type MugSize
+} from '../data/mugs'
 
 interface Props {
   mug: Mug
   owned: Set<string>
   onToggle: (size: MugSize) => void
+  onSetSizes: (sizes: MugSize[]) => void
   onClose: () => void
 }
 
-export default function MugSheet({ mug, owned, onToggle, onClose }: Props) {
+export default function MugSheet({ mug, owned, onToggle, onSetSizes, onClose }: Props) {
+  const [editing, setEditing] = useState(false)
   const gotCount = mug.sizes.filter((s) => owned.has(slotKey(mug.id, s))).length
   const complete = gotCount === mug.sizes.length
+
+  function toggleExists(size: MugSize) {
+    const next = mug.sizes.includes(size)
+      ? mug.sizes.filter((s) => s !== size)
+      : SIZES.filter((s) => s === size || mug.sizes.includes(s))
+    if (next.length === 0) return // siempre queda al menos un tamaño
+    onSetSizes(next)
+  }
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -41,38 +60,71 @@ export default function MugSheet({ mug, owned, onToggle, onClose }: Props) {
           {mug.isCountry ? `Taza de país · ${mug.continent}` : `${mug.country} · ${mug.continent}`}
         </p>
         <p className="sheet-series">Serie {seriesOf(mug)}</p>
-        <p className={complete ? 'sheet-status got' : 'sheet-status'}>
-          {complete
-            ? mug.sizes.length > 1
-              ? '★ ¡Completa, tenés las dos!'
-              : '★ ¡En tu colección!'
-            : gotCount > 0
-              ? '◐ Tenés una de las dos'
-              : mug.sizes.length > 1
-                ? 'Todavía no tenés ninguna de acá'
-                : mug.sizes.length === 1 && mug.sizes[0] === 'grande'
-                  ? 'Esta solo existe en tamaño grande'
-                  : 'Todavía te falta esta taza'}
-        </p>
-        <div className={mug.sizes.length > 1 ? 'sheet-sizes' : 'sheet-sizes single'}>
-          {mug.sizes.map((size) => {
-            const has = owned.has(slotKey(mug.id, size))
-            return (
-              <button
-                key={size}
-                className={has ? 'btn-size owned' : 'btn-size'}
-                onClick={() => onToggle(size)}
-              >
-                <span className="btn-size-icon">{size === 'grande' ? '☕' : '🤏'}</span>
-                <span className="btn-size-label">{sizeLabel(mug, size)}</span>
-                <span className="btn-size-state">{has ? '★ La tengo' : 'No la tengo'}</span>
+
+        {editing ? (
+          <>
+            <p className="sheet-status">¿Qué tamaños existen de esta taza?</p>
+            <div className="sheet-sizes">
+              {SIZES.map((size) => {
+                const exists = mug.sizes.includes(size)
+                return (
+                  <button
+                    key={size}
+                    className={exists ? 'btn-size owned' : 'btn-size'}
+                    onClick={() => toggleExists(size)}
+                  >
+                    <span className="btn-size-icon">{size === 'grande' ? '☕' : '🤏'}</span>
+                    <span className="btn-size-label">{sizeLabel(mug, size)}</span>
+                    <span className="btn-size-state">{exists ? '✓ Existe' : '✕ No existe'}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <button className="btn-ghost sheet-close" onClick={() => setEditing(false)}>
+              Listo
+            </button>
+          </>
+        ) : (
+          <>
+            <p className={complete ? 'sheet-status got' : 'sheet-status'}>
+              {complete
+                ? mug.sizes.length > 1
+                  ? '★ ¡Completa, tenés las dos!'
+                  : '★ ¡En tu colección!'
+                : gotCount > 0
+                  ? '◐ Tenés una de las dos'
+                  : mug.sizes.length === 1
+                    ? mug.sizes[0] === 'grande'
+                      ? 'Solo existe en tamaño grande'
+                      : 'Solo existe en tamaño mini'
+                    : 'Todavía no tenés ninguna de acá'}
+            </p>
+            <div className={mug.sizes.length > 1 ? 'sheet-sizes' : 'sheet-sizes single'}>
+              {mug.sizes.map((size) => {
+                const has = owned.has(slotKey(mug.id, size))
+                return (
+                  <button
+                    key={size}
+                    className={has ? 'btn-size owned' : 'btn-size'}
+                    onClick={() => onToggle(size)}
+                  >
+                    <span className="btn-size-icon">{size === 'grande' ? '☕' : '🤏'}</span>
+                    <span className="btn-size-label">{sizeLabel(mug, size)}</span>
+                    <span className="btn-size-state">{has ? '★ La tengo' : 'No la tengo'}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="sheet-actions">
+              <button className="btn-ghost sheet-edit" onClick={() => setEditing(true)}>
+                ✎ Corregir tamaños
               </button>
-            )
-          })}
-        </div>
-        <button className="btn-ghost sheet-close" onClick={onClose}>
-          Cerrar
-        </button>
+              <button className="btn-ghost sheet-close" onClick={onClose}>
+                Cerrar
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   )

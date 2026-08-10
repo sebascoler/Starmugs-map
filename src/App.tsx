@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
-import { MUGS, TOTAL_SLOTS, slotKey, type Mug, type MugSize } from './data/mugs'
+import {
+  applyOverrides,
+  slotKey,
+  totalSlots,
+  type Mug,
+  type MugSize,
+  type SizeOverrides
+} from './data/mugs'
 import Login from './components/Login'
 import Header from './components/Header'
 import MapView from './components/MapView'
@@ -16,7 +23,15 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('map')
   // claves "mugId:size" de los coleccionables que el usuario tiene
   const [owned, setOwned] = useState<Set<string>>(new Set())
-  const [selected, setSelected] = useState<Mug | null>(null)
+  // correcciones de catálogo: qué tamaños existen realmente de cada taza
+  const [overrides, setOverrides] = useState<SizeOverrides>({})
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  const mugs = useMemo(() => applyOverrides(overrides), [overrides])
+  const selected = useMemo(
+    () => mugs.find((m) => m.id === selectedId) ?? null,
+    [mugs, selectedId]
+  )
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -32,6 +47,7 @@ export default function App() {
   useEffect(() => {
     if (!session) {
       setOwned(new Set())
+      setOverrides({})
       return
     }
     supabase
@@ -41,6 +57,16 @@ export default function App() {
       .then(({ data, error }) => {
         if (!error && data) {
           setOwned(new Set(data.map((r) => slotKey(r.mug_id as string, r.size as MugSize))))
+        }
+      })
+    supabase
+      .from('catalog_overrides')
+      .select('mug_id, sizes')
+      .then(({ data, error }) => {
+        if (!error && data) {
+          const next: SizeOverrides = {}
+          for (const row of data) next[row.mug_id as string] = row.sizes as MugSize[]
+          setOverrides(next)
         }
       })
   }, [session?.user.id])
@@ -72,14 +98,33 @@ export default function App() {
     [session, owned]
   )
 
+  const setMugSizes = useCallback(
+    async (mug: Mug, sizes: MugSize[]) => {
+      if (!session || sizes.length === 0) return
+      const prev = overrides
+      setOverrides({ ...overrides, [mug.id]: sizes })
+      const { error } = await supabase.from('catalog_overrides').upsert(
+        {
+          mug_id: mug.id,
+          sizes,
+          updated_by: session.user.id,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: 'mug_id' }
+      )
+      if (error) setOverrides(prev)
+    },
+    [session, overrides]
+  )
+
   // solo cuenta casilleros que existen en el catálogo actual
   const ownedCount = useMemo(
     () =>
-      MUGS.reduce(
+      mugs.reduce(
         (acc, mug) => acc + mug.sizes.filter((s) => owned.has(slotKey(mug.id, s))).length,
         0
       ),
-    [owned]
+    [mugs, owned]
   )
 
   const displayName = useMemo(() => {
@@ -103,16 +148,21 @@ export default function App() {
       <Header
         name={displayName}
         ownedCount={ownedCount}
-        total={TOTAL_SLOTS}
+        total={totalSlots(mugs)}
         tab={tab}
         onTab={setTab}
         onLogout={() => supabase.auth.signOut()}
       />
       <main className="content">
         {tab === 'map' ? (
-          <MapView mugs={MUGS} owned={owned} onSelect={setSelected} />
+          <MapView mugs={mugs} owned={owned} onSelect={(m) => setSelectedId(m.id)} />
         ) : (
-          <ListView mugs={MUGS} owned={owned} onToggle={toggleOwned} onSelect={setSelected} />
+          <ListView
+            mugs={mugs}
+            owned={owned}
+            onToggle={toggleOwned}
+            onSelect={(m) => setSelectedId(m.id)}
+          />
         )}
       </main>
       {selected && (
@@ -120,7 +170,8 @@ export default function App() {
           mug={selected}
           owned={owned}
           onToggle={(size) => toggleOwned(selected, size)}
-          onClose={() => setSelected(null)}
+          onSetSizes={(sizes) => setMugSizes(selected, sizes)}
+          onClose={() => setSelectedId(null)}
         />
       )}
     </div>

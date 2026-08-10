@@ -656,6 +656,18 @@ button {
   padding: 10px;
   font-size: 0.9rem;
 }
+.sheet-actions {
+  display: flex;
+  gap: 10px;
+}
+.sheet-edit {
+  margin-top: 10px;
+  width: 100%;
+  padding: 10px;
+  font-size: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
 
 /* Desktop */
 @media (min-width: 720px) {

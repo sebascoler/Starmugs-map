@@ -281,29 +281,51 @@ const RAW: RawMug[] = [
   m('gu-guam', 'Guam', 'Guam', 'GU', 'Oceanía', 13.48, 144.75)
 ]
 
-// ─── Reglas de tamaños (inventario real por serie) ───────────────────
-// · Taza de país → grande + mini (los demitasse/minis suelen ser del país)
-// · Been There (US/CA/MX): las ciudades/estados tienen mini de 2 oz
-// · China y Japón: sus series lanzan mini por ciudad (demitasse 3 oz / mini)
-// · Países con una sola taza en el álbum (Praga, Singapur, Doha…): esa taza
-//   funciona como taza-país → grande + mini
-// · Resto de ciudades (Global Icon: Hamburgo, Sevilla, Niza…): SOLO grande;
-//   la mini de su país es la taza de país
-const CITY_MINI_CCS = new Set(['US', 'CA', 'MX', 'CN', 'JP', 'HK', 'MO'])
+// ─── Reglas de tamaños (inventario real) ─────────────────────────────
+// La colección de minis (2 oz "Been There Ornament" / 3 oz demitasse) es
+// bastante más chica que la de tazas grandes y se arma sobre todo con
+// PAÍSES, no con ciudades. Por eso, por defecto:
+//
+// · Taza de país → grande + mini
+// · Ciudades de EE. UU. y de China → grande + mini (sus series sí sacan
+//   mini por ciudad: los sets "ciudad + país" de 3 oz y los ornamentos
+//   de estados)
+// · País con una sola taza en el catálogo (Singapur, Praga, Taipéi…) →
+//   esa taza hace de taza-país → grande + mini
+// · Resto de ciudades (Hamburgo, Sevilla, Niza…) → SOLO grande; la mini
+//   de esa zona es la del país
+//
+// Cualquier caso puntual se corrige desde la app (botón "Editar tamaños"
+// en la ficha) y queda guardado en Supabase para todos.
+const CITY_MINI_CCS = new Set(['US', 'CN'])
 
 const countByCc = new Map<string, number>()
 for (const r of RAW) countByCc.set(r.cc, (countByCc.get(r.cc) ?? 0) + 1)
 
-function sizesFor(r: RawMug): MugSize[] {
+function defaultSizes(r: RawMug): MugSize[] {
   if (r.isCountry) return ['grande', 'mini']
   if (CITY_MINI_CCS.has(r.cc)) return ['grande', 'mini']
   if ((countByCc.get(r.cc) ?? 0) === 1) return ['grande', 'mini'] // taza única del país
   return ['grande']
 }
 
-export const MUGS: Mug[] = RAW.map((r) => ({ ...r, sizes: sizesFor(r) }))
+export const BASE_MUGS: Mug[] = RAW.map((r) => ({ ...r, sizes: defaultSizes(r) }))
 
-export const TOTAL_SLOTS = MUGS.reduce((acc, mug) => acc + mug.sizes.length, 0)
+export type SizeOverrides = Record<string, MugSize[]>
+
+/** Aplica las correcciones de catálogo guardadas en Supabase. */
+export function applyOverrides(overrides: SizeOverrides): Mug[] {
+  return BASE_MUGS.map((mug) => {
+    const fix = overrides[mug.id]
+    if (!fix) return mug
+    const sizes = SIZES.filter((s) => fix.includes(s))
+    return sizes.length ? { ...mug, sizes } : mug
+  })
+}
+
+export function totalSlots(mugs: Mug[]): number {
+  return mugs.reduce((acc, mug) => acc + mug.sizes.length, 0)
+}
 
 export function sizeLabel(mug: Mug, size: MugSize): string {
   const series = seriesOf(mug)
