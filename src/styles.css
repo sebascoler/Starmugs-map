@@ -369,6 +369,10 @@ button {
   background: rgba(247, 243, 232, 0.16);
   border: 1px solid rgba(247, 243, 232, 0.75);
 }
+.dot-partial {
+  background: rgba(227, 180, 88, 0.35);
+  border: 1px solid var(--gold);
+}
 
 /* ─── Lista / Álbum ────────────────────────────────────── */
 .list {
@@ -490,35 +494,29 @@ button {
   filter: drop-shadow(0 0 6px rgba(227, 180, 88, 0.6));
 }
 
-/* toggle switch */
-.toggle {
-  width: 46px;
-  height: 27px;
-  border-radius: 99px;
-  background: rgba(247, 243, 232, 0.12);
-  border: 1px solid var(--line);
-  position: relative;
-  transition: background 0.25s, border-color 0.25s;
+/* chips de tamaño (grande / mini) */
+.size-chips {
+  display: flex;
+  gap: 6px;
   flex-shrink: 0;
 }
-.toggle-knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 21px;
-  height: 21px;
-  border-radius: 50%;
-  background: var(--cream-dim);
-  transition: transform 0.25s, background 0.25s;
+.chip {
+  padding: 6px 10px;
+  border-radius: 99px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--cream-dim);
+  background: rgba(247, 243, 232, 0.07);
+  border: 1px solid var(--line);
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+  white-space: nowrap;
 }
-.toggle.on {
-  background: rgba(227, 180, 88, 0.35);
+.chip.on {
+  background: rgba(227, 180, 88, 0.28);
   border-color: var(--gold);
-}
-.toggle.on .toggle-knob {
-  transform: translateX(19px);
-  background: var(--gold);
-  box-shadow: 0 0 10px rgba(227, 180, 88, 0.7);
+  color: var(--gold);
+  font-weight: 600;
+  box-shadow: 0 0 10px rgba(227, 180, 88, 0.25);
 }
 .list-foot {
   text-align: center;
@@ -589,8 +587,19 @@ button {
   color: var(--cream-dim);
   margin-top: 2px;
 }
+.sheet-series {
+  margin-top: 6px;
+  display: inline-block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  border: 1px solid rgba(227, 180, 88, 0.4);
+  border-radius: 99px;
+  padding: 4px 12px;
+}
 .sheet-status {
-  margin: 14px 0 18px;
+  margin: 12px 0 16px;
   font-size: 0.92rem;
   color: var(--cream-faint);
 }
@@ -598,25 +607,45 @@ button {
   color: var(--gold);
   font-weight: 500;
 }
-.btn-toggle {
-  width: 100%;
-  padding: 15px;
+.sheet-sizes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.btn-size {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
   border-radius: 15px;
-  font-size: 1.02rem;
-  font-weight: 600;
-  background: linear-gradient(135deg, var(--gold), #c99a3f);
-  color: #241a08;
-  box-shadow: 0 10px 26px rgba(227, 180, 88, 0.28);
-  transition: transform 0.15s;
-}
-.btn-toggle:active {
-  transform: scale(0.98);
-}
-.btn-toggle.owned {
-  background: rgba(247, 243, 232, 0.08);
-  color: var(--cream-dim);
+  background: rgba(247, 243, 232, 0.06);
   border: 1px solid var(--line);
-  box-shadow: none;
+  transition: transform 0.15s, background 0.2s, border-color 0.2s;
+}
+.btn-size:active {
+  transform: scale(0.97);
+}
+.btn-size.owned {
+  background: rgba(227, 180, 88, 0.2);
+  border-color: var(--gold);
+  box-shadow: 0 6px 20px rgba(227, 180, 88, 0.2);
+}
+.btn-size-icon {
+  font-size: 1.5rem;
+}
+.btn-size-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--cream);
+}
+.btn-size-state {
+  font-size: 0.74rem;
+  color: var(--cream-dim);
+}
+.btn-size.owned .btn-size-state {
+  color: var(--gold);
+  font-weight: 600;
 }
 .sheet-close {
   margin-top: 10px;

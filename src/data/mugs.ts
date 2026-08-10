@@ -16,6 +16,37 @@ export interface Mug {
   lng: number
 }
 
+// ─── Módulo de tamaños ───────────────────────────────────────────────
+// Cada ciudad tiene dos coleccionables: la taza grande (14-16 oz) y la
+// mini/demitasse (2-3 oz), según la serie real de Starbucks de su región.
+export type MugSize = 'grande' | 'mini'
+export const SIZES: MugSize[] = ['grande', 'mini']
+
+export function sizeLabel(mug: Mug, size: MugSize): string {
+  const series = seriesOf(mug)
+  if (size === 'grande') return series === 'Global Icon' ? 'Grande · 16 oz' : 'Grande · 14 oz'
+  return series === 'Global Icon' ? 'Mini · 3 oz' : 'Mini · 2 oz'
+}
+
+// Serie real por región:
+//  - Been There (2018→): EE. UU., Canadá y México
+//  - You Are Here (2013→): Caribe, China/HK/Macao y Ámsterdam
+//  - Japan Geography: línea propia de Japón
+//  - Global Icon (2008→): Europa, Medio Oriente, África, Latam, resto de Asia y Oceanía
+const YAH_CCS = new Set(['AW', 'CW', 'BS', 'PR', 'KY', 'TT', 'JM', 'DO', 'CN', 'HK', 'MO'])
+
+export function seriesOf(mug: Mug): string {
+  if (mug.cc === 'US' || mug.cc === 'CA' || mug.cc === 'MX') return 'Been There'
+  if (mug.cc === 'JP') return 'Japan Geography'
+  if (YAH_CCS.has(mug.cc) || mug.id === 'nl-amsterdam') return 'You Are Here'
+  return 'Global Icon'
+}
+
+// Clave de un coleccionable individual (taza+tamaño) en el estado local
+export function slotKey(mugId: string, size: MugSize): string {
+  return `${mugId}:${size}`
+}
+
 export const CONTINENT_ORDER: Continent[] = [
   'América del Norte',
   'América del Sur',

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
-import { MUGS, type Mug } from './data/mugs'
+import { MUGS, SIZES, slotKey, type Mug, type MugSize } from './data/mugs'
 import Login from './components/Login'
 import Header from './components/Header'
 import MapView from './components/MapView'
@@ -14,6 +14,7 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [booting, setBooting] = useState(true)
   const [tab, setTab] = useState<Tab>('map')
+  // claves "mugId:size" de los coleccionables que el usuario tiene
   const [owned, setOwned] = useState<Set<string>>(new Set())
   const [selected, setSelected] = useState<Mug | null>(null)
 
@@ -35,29 +36,33 @@ export default function App() {
     }
     supabase
       .from('user_mugs')
-      .select('mug_id')
+      .select('mug_id, size')
       .eq('owned', true)
       .then(({ data, error }) => {
-        if (!error && data) setOwned(new Set(data.map((r) => r.mug_id as string)))
+        if (!error && data) {
+          setOwned(new Set(data.map((r) => slotKey(r.mug_id as string, r.size as MugSize))))
+        }
       })
   }, [session?.user.id])
 
   const toggleOwned = useCallback(
-    async (mug: Mug) => {
+    async (mug: Mug, size: MugSize) => {
       if (!session) return
-      const has = owned.has(mug.id)
+      const key = slotKey(mug.id, size)
+      const has = owned.has(key)
       const next = new Set(owned)
-      if (has) next.delete(mug.id)
-      else next.add(mug.id)
+      if (has) next.delete(key)
+      else next.add(key)
       setOwned(next)
       const { error } = await supabase.from('user_mugs').upsert(
         {
           user_id: session.user.id,
           mug_id: mug.id,
+          size,
           owned: !has,
           obtained_at: !has ? new Date().toISOString() : null
         },
-        { onConflict: 'user_id,mug_id' }
+        { onConflict: 'user_id,mug_id,size' }
       )
       if (error) {
         // revertir si falló la escritura
@@ -88,7 +93,7 @@ export default function App() {
       <Header
         name={displayName}
         ownedCount={owned.size}
-        total={MUGS.length}
+        total={MUGS.length * SIZES.length}
         tab={tab}
         onTab={setTab}
         onLogout={() => supabase.auth.signOut()}
@@ -103,8 +108,8 @@ export default function App() {
       {selected && (
         <MugSheet
           mug={selected}
-          isOwned={owned.has(selected.id)}
-          onToggle={() => toggleOwned(selected)}
+          owned={owned}
+          onToggle={(size) => toggleOwned(selected, size)}
           onClose={() => setSelected(null)}
         />
       )}

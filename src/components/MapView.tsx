@@ -3,7 +3,7 @@ import { geoNaturalEarth1, geoPath } from 'd3-geo'
 import { feature } from 'topojson-client'
 import type { FeatureCollection, Geometry } from 'geojson'
 import worldData from 'world-atlas/countries-110m.json'
-import type { Mug } from '../data/mugs'
+import { SIZES, slotKey, type Mug } from '../data/mugs'
 
 const W = 960
 const H = 500
@@ -178,7 +178,9 @@ export default function MapView({ mugs, owned, onSelect }: Props) {
           <path d={graticulePath} fill="none" stroke="#1b4632" strokeWidth={0.5 / t.k} opacity="0.55" />
           <path d={landPath} fill="#1e5138" stroke="#0b2e22" strokeWidth={0.6 / t.k} />
           {projected.map(({ mug, x, y }) => {
-            const isOwned = owned.has(mug.id)
+            const got = SIZES.filter((s) => owned.has(slotKey(mug.id, s))).length
+            const complete = got === SIZES.length
+            const partial = got > 0 && !complete
             return (
               <g
                 key={mug.id}
@@ -188,7 +190,7 @@ export default function MapView({ mugs, owned, onSelect }: Props) {
                 }}
               >
                 <circle cx={x} cy={y} r={dotR * 2.2} fill="transparent" />
-                {isOwned ? (
+                {complete ? (
                   <circle
                     cx={x}
                     cy={y}
@@ -197,6 +199,15 @@ export default function MapView({ mugs, owned, onSelect }: Props) {
                     stroke="#fff7e6"
                     strokeWidth={strokeW}
                     filter="url(#dotGlow)"
+                  />
+                ) : partial ? (
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={dotR * 0.9}
+                    fill="rgba(227,180,88,0.35)"
+                    stroke="#e3b458"
+                    strokeWidth={strokeW * 1.2}
                   />
                 ) : (
                   <circle
@@ -219,7 +230,8 @@ export default function MapView({ mugs, owned, onSelect }: Props) {
         <button onClick={() => setT({ k: 1, x: 0, y: 0 })} aria-label="Reiniciar vista">⌂</button>
       </div>
       <div className="map-legend">
-        <span><i className="dot dot-owned" /> La tengo</span>
+        <span><i className="dot dot-owned" /> Completa</span>
+        <span><i className="dot dot-partial" /> A medias</span>
         <span><i className="dot dot-missing" /> Me falta</span>
       </div>
     </div>

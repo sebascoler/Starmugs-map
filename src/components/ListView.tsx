@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
-import { groupByContinent, flagEmoji, type Mug } from '../data/mugs'
+import { groupByContinent, flagEmoji, slotKey, SIZES, type Mug, type MugSize } from '../data/mugs'
 
 interface Props {
   mugs: Mug[]
   owned: Set<string>
-  onToggle: (mug: Mug) => void
+  onToggle: (mug: Mug, size: MugSize) => void
   onSelect: (mug: Mug) => void
 }
+
+const SIZE_SHORT: Record<MugSize, string> = { grande: 'Grande', mini: 'Mini' }
 
 export default function ListView({ mugs, owned, onToggle, onSelect }: Props) {
   const groups = useMemo(() => groupByContinent(mugs), [mugs])
@@ -21,20 +23,26 @@ export default function ListView({ mugs, owned, onToggle, onSelect }: Props) {
     })
   }
 
+  function ownedIn(list: Mug[]): number {
+    return list.reduce(
+      (acc, m) => acc + SIZES.filter((s) => owned.has(slotKey(m.id, s))).length,
+      0
+    )
+  }
+
   return (
     <div className="list">
       {groups.map((g) => {
-        const gotten = g.countries.reduce(
-          (acc, c) => acc + c.mugs.filter((x) => owned.has(x.id)).length,
-          0
-        )
-        const pct = Math.round((gotten / g.total) * 100)
+        const allMugs = g.countries.flatMap((c) => c.mugs)
+        const gotten = ownedIn(allMugs)
+        const total = allMugs.length * SIZES.length
+        const pct = Math.round((gotten / total) * 100)
         return (
           <section key={g.continent} className="continent">
             <div className="continent-head">
               <h2>{g.continent}</h2>
               <span className="continent-count">
-                {gotten}/{g.total}
+                {gotten}/{total}
               </span>
             </div>
             <div className="continent-bar">
@@ -44,35 +52,46 @@ export default function ListView({ mugs, owned, onToggle, onSelect }: Props) {
               {g.countries.map((c) => {
                 const key = `${g.continent}·${c.country}`
                 const open = openCountries.has(key)
-                const cGot = c.mugs.filter((x) => owned.has(x.id)).length
-                const complete = cGot === c.mugs.length
+                const cGot = ownedIn(c.mugs)
+                const cTotal = c.mugs.length * SIZES.length
+                const complete = cGot === cTotal
                 return (
                   <div key={key} className={open ? 'country open' : 'country'}>
                     <button className="country-row" onClick={() => toggleCountry(key)}>
                       <span className="country-flag">{flagEmoji(c.cc)}</span>
                       <span className="country-name">{c.country}</span>
                       <span className={complete ? 'country-progress complete' : 'country-progress'}>
-                        {complete ? '★' : ''} {cGot}/{c.mugs.length}
+                        {complete ? '★' : ''} {cGot}/{cTotal}
                       </span>
                       <span className="chevron">{open ? '▾' : '▸'}</span>
                     </button>
                     {open && (
                       <ul className="mug-rows">
                         {c.mugs.map((mug) => {
-                          const isOwned = owned.has(mug.id)
+                          const gotCount = SIZES.filter((s) => owned.has(slotKey(mug.id, s))).length
                           return (
-                            <li key={mug.id} className={isOwned ? 'mug-row owned' : 'mug-row'}>
+                            <li key={mug.id} className={gotCount > 0 ? 'mug-row owned' : 'mug-row'}>
                               <button className="mug-info" onClick={() => onSelect(mug)}>
-                                <span className="mug-icon">{isOwned ? '☕' : '○'}</span>
+                                <span className="mug-icon">
+                                  {gotCount === SIZES.length ? '☕' : gotCount > 0 ? '◐' : '○'}
+                                </span>
                                 <span className="mug-city">{mug.city}</span>
                               </button>
-                              <button
-                                className={isOwned ? 'toggle on' : 'toggle'}
-                                onClick={() => onToggle(mug)}
-                                aria-label={isOwned ? 'Marcar como no tenida' : 'Marcar como tenida'}
-                              >
-                                <span className="toggle-knob" />
-                              </button>
+                              <div className="size-chips">
+                                {SIZES.map((size) => {
+                                  const has = owned.has(slotKey(mug.id, size))
+                                  return (
+                                    <button
+                                      key={size}
+                                      className={has ? 'chip on' : 'chip'}
+                                      onClick={() => onToggle(mug, size)}
+                                      aria-label={`${SIZE_SHORT[size]} de ${mug.city}: ${has ? 'la tengo' : 'no la tengo'}`}
+                                    >
+                                      {size === 'grande' ? '☕' : '🤏'} {SIZE_SHORT[size]}
+                                    </button>
+                                  )
+                                })}
+                              </div>
                             </li>
                           )
                         })}
@@ -85,7 +104,7 @@ export default function ListView({ mugs, owned, onToggle, onSelect }: Props) {
           </section>
         )
       })}
-      <p className="list-foot">✦ {mugs.length} tazas en el álbum ✦</p>
+      <p className="list-foot">✦ {mugs.length} ciudades · {mugs.length * SIZES.length} tazas en el álbum ✦</p>
     </div>
   )
 }
